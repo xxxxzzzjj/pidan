@@ -4,6 +4,7 @@ const themeToggle = document.querySelector('.theme-toggle');
 const buttons = [...document.querySelectorAll('[data-download]')];
 const feedback = document.querySelector('.download-feedback');
 const releaseNote = document.querySelector('[data-release-note]');
+const releaseMeta = document.querySelector('[data-release-meta]');
 const downloadLink = document.createElement('a');
 downloadLink.download = '皮蛋插件安装器.exe';
 downloadLink.hidden = true;
@@ -38,13 +39,34 @@ async function getRelease() {
   if (!response.ok) throw new Error('release-unavailable');
   const release = await response.json();
   downloadPath(release);
-  if (typeof release.note === 'string' && release.note.trim()) {
-    releaseNote.textContent = release.note.slice(0, 240);
-    releaseNote.title = release.note.slice(0, 1000);
-  }
+  const note = typeof release.note === 'string' && release.note.trim() ? release.note : '官方安装器 · 持续更新';
+  releaseNote.textContent = note.slice(0, 240);
+  releaseNote.title = note.slice(0, 1000);
+  document.querySelector('.file-size').textContent = '';
+  releaseMeta.replaceChildren();
+  releaseMeta.hidden = true;
   if (release.status === 'ready' && Number.isFinite(release.bytes) && release.bytes > 0) {
     const size = release.bytes < 1048576 ? `${Math.round(release.bytes / 1024)} KB` : `${(release.bytes / 1048576).toFixed(1)} MB`;
     document.querySelector('.file-size').textContent = `· ${size}`;
+  }
+  if (release.status === 'ready' && Number.isFinite(Date.parse(release.syncedAt))) {
+    const time = document.createElement('time');
+    time.dateTime = release.syncedAt;
+    time.textContent = `安装器同步于 ${new Date(release.syncedAt).toLocaleString('zh-CN', { hour12: false })}`;
+    if (/^[a-f0-9]{64}$/.test(release.sha256)) time.title = `SHA-256 ${release.sha256}`;
+    releaseMeta.append(time);
+    try {
+      const source = new URL(release.sourcePage);
+      if (source.protocol === 'https:' && !source.username && !source.password && (!source.port || source.port === '443') && (source.hostname === 'feishu.cn' || source.hostname.endsWith('.feishu.cn'))) {
+        const link = document.createElement('a');
+        link.href = source.href;
+        link.target = '_blank';
+        link.rel = 'noopener noreferrer';
+        link.textContent = '核对更新页';
+        releaseMeta.append(link);
+      }
+    } catch { /* Older releases can omit the public source page. */ }
+    releaseMeta.hidden = false;
   }
   return release;
 }

@@ -1,4 +1,4 @@
-import { categories, tools } from './tools.js';
+import { categories, tools } from './tools.js?v=20261212';
 
 const findTool = id => tools.find(tool => tool.id === id);
 const categoryName = id => categories.find(category => category.id === id)?.name || '';
@@ -33,8 +33,8 @@ for (const category of [{ id: 'all', name: '全部' }, ...categories]) {
 function renderTools() {
   const query = search.value.trim().toLocaleLowerCase();
   const filtered = tools.filter(tool => {
-    const text = [tool.name, tool.summary, ...tool.benefits, categoryName(tool.category)].join(' ').toLocaleLowerCase();
-    return (selectedCategory === 'all' || tool.category === selectedCategory) && (!query || text.includes(query));
+    const text = [tool.name, tool.summary, ...tool.benefits, ...(tool.controls || []), ...(tool.keywords || []), categoryName(tool.category)].join(' ').toLocaleLowerCase();
+    return (selectedCategory === 'all' || tool.category === selectedCategory) && query.split(/\s+/).every(word => text.includes(word));
   });
   const fragment = document.createDocumentFragment();
   for (const tool of filtered) {
@@ -81,9 +81,9 @@ const colors = {
 };
 const previewCopy = {
   align: { label: '01 / ALIGN & DISTRIBUTE', title: '对齐、等距、成组排布。都放在顺手的位置。', description: '从六向对齐到行列分布，常用操作集中在一张紧凑面板里。间距、行列数和复制方式，按你的习惯设置。' },
-  size: { label: '02 / SIZE & DIMENSION', title: '规格一目了然，标注也有章法。', description: '读取、统一或调整对象宽高，再按方向添加尺寸、间距与参数备注。让制作规格更容易核对。' },
+  size: { label: '02 / SIZE & DIMENSION', title: '规格一目了然，标注也有章法。', description: '读取、统一或调整宽高。启用智能标注后，点击画布四边箭头添加尺寸，右键按方向删除，每条边的线与文字独立群组。' },
   'select-same': { label: '03 / FIND & SELECT', title: '同样的对象，不必一个个找。', description: '把尺寸、线色、字体等匹配条件放在一起。按选区、本页或所有页查找，再替换、移动与复制。' },
-  keyhole: { label: '04 / MAKE & CONNECT', title: '一个孔位，也能细细安排。', description: '内外孔径、四向偏移与八个方位直观设置；焊接、群组、耳朵与圆角，按制作需要组合。' }
+  keyhole: { label: '04 / MAKE & CONNECT', title: '一个孔位，也能细细安排。', description: '设置孔径、四向偏移和八个方位，也可在选中节点向外生成耳朵。节点加孔与方位设置能一起使用，按需焊接、群组和圆角。' }
 };
 let previewTool = 'align', previewMode = 'light', previewColor = 'mint';
 
@@ -122,17 +122,17 @@ let detailTool = null, detailMode = 'light';
 
 function renderDetailImage() {
   if (!detailTool) return;
-  const hasPanel = Boolean(detailTool.panel);
-  document.querySelector('.detail-mode').hidden = !hasPanel;
-  imageFigure.hidden = !hasPanel;
-  fullImage.hidden = !hasPanel;
-  fallback.hidden = hasPanel;
-  if (hasPanel) {
-    detailImage.src = panelPath(detailTool.panel, detailMode);
-    detailImage.alt = `${detailTool.name}工具${detailMode === 'light' ? '白色' : '深色'}模式界面布局`;
+  const hasImage = Boolean(detailTool.panel || detailTool.image);
+  document.querySelector('.detail-mode').hidden = !detailTool.panel;
+  imageFigure.hidden = !hasImage;
+  fullImage.hidden = !hasImage;
+  fallback.hidden = hasImage;
+  if (hasImage) {
+    detailImage.src = detailTool.image || panelPath(detailTool.panel, detailMode);
+    detailImage.alt = detailTool.image ? `${detailTool.name}工具界面预览` : `${detailTool.name}工具${detailMode === 'light' ? '白色' : '深色'}模式界面布局`;
     detailImage.style.setProperty('--panel-width', `${detailTool.width <= 310 ? Math.min(290, detailTool.width * 1.12) : detailTool.width}px`);
     fullImage.href = detailImage.src;
-    imageFigure.querySelector('figcaption').textContent = detailTool.width > 420 ? '界面布局预览 · 可打开大图查看' : '界面布局预览';
+    imageFigure.querySelector('figcaption').textContent = detailTool.width > 420 ? '界面预览 · 可打开大图查看' : '界面布局预览';
   } else {
     detailImage.removeAttribute('src');
     document.querySelector('[data-fallback-text]').textContent = detailTool.note;
