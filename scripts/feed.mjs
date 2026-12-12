@@ -100,8 +100,16 @@ export function verifyInstaller(bytes, contentType = '') {
   if (/text\/|json|xml|html/i.test(contentType)) throw new FeedError('NOT_INSTALLER', '链接返回了网页／权限提示，未发布。请设置为允许公开下载。');
   if (bytes.length < 256 || bytes.toString('ascii', 0, 2) !== 'MZ') throw new FeedError('NOT_INSTALLER', '下载内容不是有效 Windows 安装器。');
   const offset = bytes.readUInt32LE(0x3c);
-  if (offset < 64 || offset + 6 > bytes.length || bytes.toString('ascii', offset, offset + 4) !== 'PE\0\0' || bytes.readUInt16LE(offset + 4) !== 0x8664) {
-    throw new FeedError('NOT_INSTALLER', '下载内容不是有效的 64 位 Windows PE 文件。');
+  if (offset < 64 || offset + 26 > bytes.length || bytes.toString('ascii', offset, offset + 4) !== 'PE\0\0') {
+    throw new FeedError('NOT_INSTALLER', '下载内容不是有效 Windows PE 安装器。');
+  }
+  // The bootstrap installer can be x86 even when it installs an x64 plugin.
+  const machine = bytes.readUInt16LE(offset + 4);
+  const optionalSize = bytes.readUInt16LE(offset + 20);
+  const magic = bytes.readUInt16LE(offset + 24);
+  const expectedMagic = machine === 0x14c ? 0x10b : machine === 0x8664 ? 0x20b : 0;
+  if (!expectedMagic || optionalSize < 2 || offset + 24 + optionalSize > bytes.length || magic !== expectedMagic) {
+    throw new FeedError('NOT_INSTALLER', '下载内容不是有效的 Windows x86／x64 PE 安装器。');
   }
   return createHash('sha256').update(bytes).digest('hex');
 }
@@ -130,5 +138,5 @@ export async function resolveRelease(config, session = new PublicSession()) {
   const sha256 = verifyInstaller(bytes, contentType);
   // Transport as opaque data; the webpage saves a verified Blob using the .exe name.
   // This avoids handing an .exe URL to browser download-manager integrations.
-  return { bytes, sha256, note: feed.note, download: `downloads/PidanSetup-${sha256.slice(0, 16)}.payload` };
+  return { bytes, sha256, note: feed.note, sourcePage: page, download: `downloads/PidanSetup-${sha256.slice(0, 16)}.payload` };
 }

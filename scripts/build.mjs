@@ -26,7 +26,7 @@ if (release) {
   await writeFile(`${destination}.part`, release.bytes);
   await rename(`${destination}.part`, destination);
   const metadata = { status: 'ready', note: release.note, bytes: release.bytes.length, sha256: release.sha256,
-    download: release.download, syncedAt: new Date().toISOString() };
+    download: release.download, syncedAt: new Date().toISOString(), sourcePage: release.sourcePage };
   await writeFile(resolve(dist, 'release.json'), `${JSON.stringify(metadata, null, 2)}\n`);
   console.log(`安装器同步成功：${release.bytes.length} bytes；SHA-256 ${release.sha256}`);
   // Do not put signed Feishu URLs, cookies or public-page HTML in build artifacts or logs.

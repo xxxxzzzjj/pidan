@@ -47,12 +47,12 @@ const { createHash } = require('node:crypto');
     await page.goto(base, { waitUntil: 'networkidle' });
     await page.locator('.tool-card').last().waitFor();
     assert.equal(await page.locator('.tool-card').count(), tools.length);
-    assert.equal(tools.length, 62);
+    assert.equal(tools.length, 67);
     assert.equal(categories.length, 8);
     assert.equal(new Set(tools.map(tool => tool.id)).size, tools.length);
     assert.equal(await page.locator('[data-category]').count(), 9);
     for (const tool of tools) await fs.access(path.join(publicDir, tool.icon));
-    results.push('62 个工具默认完整展示；8 类筛选；工具 ID 唯一；所有图标文件存在。');
+    results.push('67 个工具与辅助入口默认完整展示；8 类筛选；工具 ID 唯一；所有图标文件存在。');
 
     for (const category of categories) {
       await page.locator(`[data-category="${category.id}"]`).click();
@@ -60,8 +60,12 @@ const { createHash } = require('node:crypto');
     }
     await page.locator('[data-category="all"]').click();
     await page.getByRole('searchbox', { name: '搜索功能' }).fill('二维码');
-    assert.equal(await page.locator('.tool-card').count(), 1);
-    assert.equal(await page.locator('.tool-card h4').textContent(), '二维');
+    assert.equal(await page.locator('[data-tool="two-dimensional"]').count(), 1);
+    assert.equal(await page.locator('[data-tool="qr-recognition"]').count(), 1);
+    for (const [query, expected] of [['banan3', 'ai-image'], ['sanwei', 'three-d'], ['节点加孔', 'keyhole'], ['高清放大', 'graphic-text']]) {
+      await page.getByRole('searchbox').fill(query);
+      assert.equal(await page.locator(`[data-tool="${expected}"]`).count(), 1);
+    }
     await page.getByRole('searchbox').fill('不存在的功能<&>');
     assert.equal(await page.locator('.empty-results').isVisible(), true);
     await page.locator('[data-reset-search]').click();
@@ -93,11 +97,14 @@ const { createHash } = require('node:crypto');
           await page.locator(`[data-detail-mode="${mode}"]`).click();
           await page.locator('[data-detail-image]').evaluate(image => image.decode());
         }
+      } else if (tool.image) {
+        await page.locator('[data-detail-image]').evaluate(image => image.decode());
+        assert.equal(await page.locator('.detail-mode').isVisible(), false);
       } else assert.equal(await page.locator('.detail-fallback').isVisible(), true);
       await page.keyboard.press('Escape');
       assert.equal(await page.getByRole('dialog').isVisible(), false);
     }
-    results.push('62 项详情逐一打开；58 项工具双模式界面可载入，4 项辅助入口说明可读；Esc 可关闭。');
+    results.push('67 项详情逐一打开，61 项双模式布局与 3D 视口图可载入；辅助入口说明可读，Esc 可关闭。');
 
     await page.locator('[data-preview-tool="align"]').click();
     await page.locator('[data-mode="light"]').click();

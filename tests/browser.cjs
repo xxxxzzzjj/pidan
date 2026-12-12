@@ -19,7 +19,7 @@ const { createHash } = require('node:crypto');
       if (releaseMode === 'error') { response.writeHead(503).end('unavailable'); return; }
       response.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
       response.end(JSON.stringify(['ready', 'bad-hash', 'long-note'].includes(releaseMode)
-        ? { status: 'ready', note: releaseMode === 'long-note' ? '这是一条用于验证换行和遮挡问题的飞书发布备注。'.repeat(15) : '测试发布备注', bytes: fixture.length, sha256: releaseMode === 'bad-hash' ? '0'.repeat(64) : fixtureHash, download: 'downloads/PidanSetup-0123456789abcdef.payload' }
+        ? { status: 'ready', note: releaseMode === 'long-note' ? '这是一条用于验证换行和遮挡问题的飞书发布备注。'.repeat(15) : '测试发布备注', bytes: fixture.length, sha256: releaseMode === 'bad-hash' ? '0'.repeat(64) : fixtureHash, download: 'downloads/PidanSetup-0123456789abcdef.payload', syncedAt: '2026-12-12T05:30:00.000Z', sourcePage: 'https://my.feishu.cn/wiki/demo' }
         : { status: 'unpublished', download: null }));
       return;
     }
@@ -91,6 +91,8 @@ const { createHash } = require('node:crypto');
     assert.equal(download.suggestedFilename(), '皮蛋插件安装器.exe');
     await download.saveAs(path.join(artifacts, 'download-fixture.exe'));
     assert.deepEqual(await fs.readFile(path.join(artifacts, 'download-fixture.exe')), fixture);
+    assert.equal(await page.locator('[data-release-meta] time').getAttribute('datetime'), '2026-12-12T05:30:00.000Z');
+    assert.equal(await page.getByRole('link', { name: '核对更新页' }).getAttribute('href'), 'https://my.feishu.cn/wiki/demo');
     assert.equal(context.pages().length, 1);
     assert.equal(new URL(page.url()).hostname, '127.0.0.1');
     results.push('浏览器实际下载链路通过：文件字节正确、中文文件名正确、无新页面／飞书跳转（使用隔离测试文件）。');
@@ -103,9 +105,11 @@ const { createHash } = require('node:crypto');
     await page.reload({ waitUntil: 'networkidle' });
     const noteBounds = await page.locator('[data-release-note]').boundingBox();
     const feedbackBounds = await page.getByRole('status').boundingBox();
+    const metadataBounds = await page.locator('[data-release-meta]').boundingBox();
     const exploreBounds = await page.locator('.explore').boundingBox();
     const buttonBounds = await page.locator('[data-download]').boundingBox();
-    assert.ok(noteBounds.y + noteBounds.height <= feedbackBounds.y);
+    assert.ok(noteBounds.y + noteBounds.height <= metadataBounds.y);
+    assert.ok(metadataBounds.y + metadataBounds.height <= feedbackBounds.y);
     assert.ok(feedbackBounds.y + feedbackBounds.height <= exploreBounds.y);
     assert.ok(Math.abs(buttonBounds.x + buttonBounds.width / 2 - 195) < 1);
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));

@@ -4,7 +4,16 @@ import { parseFeed, checkedUrl, verifyInstaller, readLimited, PublicSession, res
 
 const url = 'https://internal-api-drive-stream.feishu.cn/space/api/download/file?token=abc&mount_point=docx_file';
 const block = text => `<div data-block-type="text" data-record-id="a"><span>${text}</span></div>`;
-function exe() { const b = Buffer.alloc(512); b.write('MZ'); b.writeUInt32LE(128, 0x3c); b.write('PE\0\0', 128, 'ascii'); b.writeUInt16LE(0x8664, 132); return b; }
+function exe(machine = 0x8664) {
+  const bytes = Buffer.alloc(512);
+  bytes.write('MZ');
+  bytes.writeUInt32LE(128, 0x3c);
+  bytes.write('PE\0\0', 128, 'ascii');
+  bytes.writeUInt16LE(machine, 132);
+  bytes.writeUInt16LE(2, 148);
+  bytes.writeUInt16LE(machine === 0x14c ? 0x10b : 0x20b, 152);
+  return bytes;
+}
 
 test('reads a rich-text installer anchor and Feishu note with entity decoding', () => {
   const feed = parseFeed(block(`安装器：<a href="${url.replace('&', '&amp;')}">下载安装器</a>`) + block('备注：最新版 1.85'));
@@ -31,12 +40,22 @@ test('download URLs require allowed HTTPS hosts without credentials or a custom 
     assert.throws(() => checkedUrl(value, ['*.feishu.cn']));
   }
 });
-test('refuses HTML/login responses and malformed or 32-bit executable content', () => {
+test('accepts both x86 bootstrap installers and x64 installers', () => {
   assert.equal(verifyInstaller(exe()).length, 64);
+  assert.equal(verifyInstaller(exe(0x14c)).length, 64);
+});
+test('refuses HTML/login responses and malformed executable headers', () => {
   assert.throws(() => verifyInstaller(exe(), 'text/html'), { code: 'NOT_INSTALLER' });
   assert.throws(() => verifyInstaller(Buffer.from('<html>login</html>')), { code: 'NOT_INSTALLER' });
-  const bad = exe(); bad.writeUInt16LE(0x14c, 132);
-  assert.throws(() => verifyInstaller(bad), { code: 'NOT_INSTALLER' });
+  for (const machine of [0, 0xaa64, 0xffff]) {
+    assert.throws(() => verifyInstaller(exe(machine)), { code: 'NOT_INSTALLER' });
+  }
+  const inconsistent = exe(); inconsistent.writeUInt16LE(0x14c, 132);
+  assert.throws(() => verifyInstaller(inconsistent), { code: 'NOT_INSTALLER' });
+  const truncated = exe(); truncated.writeUInt32LE(488, 0x3c); truncated.write('PE\0\0', 488, 'ascii');
+  assert.throws(() => verifyInstaller(truncated), { code: 'NOT_INSTALLER' });
+  const oversized = exe(); oversized.writeUInt16LE(512, 148);
+  assert.throws(() => verifyInstaller(oversized), { code: 'NOT_INSTALLER' });
 });
 test('resource reader enforces a size limit for missing or misleading content length', async () => {
   await assert.rejects(readLimited(new Response(Buffer.alloc(100)), 50), { code: 'TOO_LARGE' });
@@ -61,14 +80,15 @@ test('public anonymous session retains permitted cookies and page referer withou
   assert.equal(seen[1].headers.Cookie, 'public_access=allowed');
   assert.equal(seen[1].headers.Referer, 'https://my.feishu.cn/wiki/demo');
 });
-test('complete public-page to installer flow produces a content-addressed same-site download', async () => {
+test('complete public-page to x86 installer flow produces a content-addressed same-site download', async () => {
   let calls = 0;
   const session = new PublicSession(async () => ++calls === 1
     ? new Response(block(`安装器：<a href="${url}">安装器.exe</a>`) + block('备注：最新版 1.85'))
-    : new Response(exe(), { headers: { 'Content-Type': 'application/octet-stream' } }));
+    : new Response(exe(0x14c), { headers: { 'Content-Type': 'application/octet-stream' } }));
   const release = await resolveRelease({ feishuPage: 'https://my.feishu.cn/wiki/demo', allowedDownloadHosts: ['*.feishu.cn'], maxInstallerBytes: 1000 }, session);
   assert.equal(release.bytes.length, 512); assert.equal(release.note, '最新版 1.85');
   assert.equal(release.download, `downloads/PidanSetup-${release.sha256.slice(0, 16)}.payload`);
+  assert.equal(release.sourcePage, 'https://my.feishu.cn/wiki/demo');
 });
 test('an empty live-style label fails before requesting any unrelated binary', async () => {
   let calls = 0;

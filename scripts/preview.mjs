@@ -20,14 +20,14 @@ for (const match of catalog.matchAll(/"icon": "(\.\/assets\/icons\/[^\"]+)"/g)) 
   const bytes = await readFile(resolve(root, 'public', match[1]));
   localCatalog = localCatalog.replace(JSON.stringify(match[1]), JSON.stringify(`data:image/${extension};base64,${bytes.toString('base64')}`));
 }
-const previewScript = localCatalog.replaceAll('export const ', 'const ') + '\n' + showcase.replace("import { categories, tools } from './tools.js';", '');
+const previewScript = localCatalog.replaceAll('export const ', 'const ') + '\n' + showcase.replace(/import \{ categories, tools \} from '\.\/tools\.js(?:\?[^']*)?';/, '');
 const result = html
   .replace('<head>', '<head>\n  <base href="./public/">')
-  .replace('<link rel="stylesheet" href="./styles.css">', `<style>${styles}</style>`)
-  .replace('<link rel="stylesheet" href="./showcase.css">', `<style>${showcaseStyles}</style>`)
-  .replace('<script src="./theme.js"></script>', `<script>${theme}</script>`)
-  .replace('<script type="module" src="./app.js"></script>', `<script type="module">${localApp}</script>`)
-  .replace('<script type="module" src="./showcase.js"></script>', `<script type="module">${previewScript}</script>`)
+  .replace(/<link rel="stylesheet" href="\.\/styles\.css(?:\?[^\"]*)?">/, `<style>${styles}</style>`)
+  .replace(/<link rel="stylesheet" href="\.\/showcase\.css(?:\?[^\"]*)?">/, `<style>${showcaseStyles}</style>`)
+  .replace(/<script src="\.\/theme\.js(?:\?[^\"]*)?"><\/script>/, `<script>${theme}</script>`)
+  .replace(/<script type="module" src="\.\/app\.js(?:\?[^\"]*)?"><\/script>/, `<script type="module">${localApp}</script>`)
+  .replace(/<script type="module" src="\.\/showcase\.js(?:\?[^\"]*)?"><\/script>/, `<script type="module">${previewScript}</script>`)
   .replace('class="wordmark" href="./"', 'class="wordmark" href="#download"');
 await writeFile(resolve(root, '网站预览.html'), result);
 console.log('本地预览已生成：网站预览.html（无需启动服务，图片从 public/assets 读取）');
