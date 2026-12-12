@@ -9,13 +9,17 @@
 1. 更新现有网站时，使用原发布仓库。用 GitHub Desktop 打开仓库的本地副本，把本文件夹里的内容复制到仓库根目录，包含 `.github/workflows/pages.yml`，然后提交并推送。若用 GitHub 网页上传，保留文件路径并分批上传，每批最多 100 个文件。
 2. 在仓库 **Settings → Pages** 的 **Build and deployment → Source** 选择 **GitHub Actions**。工作流默认在 `main` 提交时触发，仓库使用其他默认分支时只需将工作流的 `push.branches` 改成对应分支。
 3. 在 **Actions** 中查看 **Sync Feishu and deploy download site**。如果上传时尚未启用 Pages，可启用后点击 **Run workflow**。保留默认的完整同步选项。
-4. 工作流成功后，用 **Settings → Pages** 提供的网址打开网站。下载区会显示安装器同步时间，点击 **核对更新页** 可查看飞书来源。
+4. 工作流成功后，用 **Settings → Pages** 提供的网址打开网站。下载区会显示安装器同步时间。
+
+如果 GitHub 网页上传时选不到 `.github`，可以使用 **Add file → Create new file**，文件名填写 `.github/workflows/pages.yml`，粘贴本地对应文件内容后提交。
 
 ## 后续更换安装器
 
 在飞书公开更新页的「安装器：」后放置一个允许匿名下载的文件链接。网站通过公共设置获取更新页，GitHub Actions 约每 15 分钟同步一次，也可在 Actions 手动运行。定时任务受 GitHub 调度影响，发布时间以 Actions 成功记录为准。
 
 构建同时发布网页、安装器和发布清单。校验支持 Windows PE32 x86 与 PE32+ x64 启动程序。网站每次点击下载都会刷新发布清单，核验对应文件后交给浏览器保存为 `皮蛋插件安装器.exe`。同步失败时，正式站会继续提供上一次成功发布的文件。临时飞书下载地址由构建时的公开页面提供。
+
+网页下载区仅显示同步时间。更新源地址保存在 `site.config.json` 中，公开 GitHub 仓库的访问者可以查看该配置。
 
 ## 网站维护
 

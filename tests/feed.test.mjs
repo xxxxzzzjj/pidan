@@ -88,7 +88,7 @@ test('complete public-page to x86 installer flow produces a content-addressed sa
   const release = await resolveRelease({ feishuPage: 'https://my.feishu.cn/wiki/demo', allowedDownloadHosts: ['*.feishu.cn'], maxInstallerBytes: 1000 }, session);
   assert.equal(release.bytes.length, 512); assert.equal(release.note, '最新版 1.85');
   assert.equal(release.download, `downloads/PidanSetup-${release.sha256.slice(0, 16)}.payload`);
-  assert.equal(release.sourcePage, 'https://my.feishu.cn/wiki/demo');
+  assert.equal(Object.hasOwn(release, 'sourcePage'), false);
 });
 test('an empty live-style label fails before requesting any unrelated binary', async () => {
   let calls = 0;

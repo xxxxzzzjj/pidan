@@ -138,5 +138,5 @@ export async function resolveRelease(config, session = new PublicSession()) {
   const sha256 = verifyInstaller(bytes, contentType);
   // Transport as opaque data; the webpage saves a verified Blob using the .exe name.
   // This avoids handing an .exe URL to browser download-manager integrations.
-  return { bytes, sha256, note: feed.note, sourcePage: page, download: `downloads/PidanSetup-${sha256.slice(0, 16)}.payload` };
+  return { bytes, sha256, note: feed.note, download: `downloads/PidanSetup-${sha256.slice(0, 16)}.payload` };
 }

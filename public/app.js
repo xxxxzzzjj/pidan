@@ -55,17 +55,6 @@ async function getRelease() {
     time.textContent = `安装器同步于 ${new Date(release.syncedAt).toLocaleString('zh-CN', { hour12: false })}`;
     if (/^[a-f0-9]{64}$/.test(release.sha256)) time.title = `SHA-256 ${release.sha256}`;
     releaseMeta.append(time);
-    try {
-      const source = new URL(release.sourcePage);
-      if (source.protocol === 'https:' && !source.username && !source.password && (!source.port || source.port === '443') && (source.hostname === 'feishu.cn' || source.hostname.endsWith('.feishu.cn'))) {
-        const link = document.createElement('a');
-        link.href = source.href;
-        link.target = '_blank';
-        link.rel = 'noopener noreferrer';
-        link.textContent = '核对更新页';
-        releaseMeta.append(link);
-      }
-    } catch { /* Older releases can omit the public source page. */ }
     releaseMeta.hidden = false;
   }
   return release;

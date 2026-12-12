@@ -4,8 +4,6 @@
 .hero-tools{margin:17px 0 0;font-size:10px;letter-spacing:1.3px;color:var(--quiet)}
 .hero-tools span{padding:0 9px;color:var(--line)}
 .release-meta{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 12px;max-width:520px;margin:8px 0 0;font-size:10px;line-height:1.8;color:var(--muted)}
-.release-meta a{text-decoration:underline;text-underline-offset:3px}
-.release-meta a:hover{color:var(--accent)}
 .hero{min-height:790px}
 .product-strip{display:grid;grid-template-columns:1.6fr 1fr 1fr 1.1fr;gap:28px;align-items:center;border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding-block:29px}
 .product-strip>p{margin:0;font-size:12px;color:var(--muted);line-height:2}
